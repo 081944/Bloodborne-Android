@@ -45,7 +45,7 @@ final class AppUpdater {
         boolean destroyed();
     }
 
-    private static final String ACTION="com.ducvd89.bloodborne.UPDATE_RESULT";
+    private static final String ACTION="com.ducvd89.bloodborne.cn.UPDATE_RESULT";
     private static final long MARGIN=64L<<20;
 
     private final Activity activity;

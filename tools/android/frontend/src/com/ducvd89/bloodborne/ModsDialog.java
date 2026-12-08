@@ -44,7 +44,7 @@ import org.json.JSONObject;
  *  (D-pad, A, B) and touch. */
 final class ModsDialog {
     static final int REQUEST_FOLDER=4, REQUEST_ARCHIVE=5, REQUEST_STORAGE=6;
-    static final String DEFAULT_DIR="/storage/emulated/0/Bloodborne/mods";
+    static final String DEFAULT_DIR="/storage/emulated/0/Games/Bloodborne/mods";
     private static final int TEXT=0xffe8dfc9, GOLD=0xffc6ad76, WARN=0xffe5a04b;
 
     /** What the dialog needs from the activity. */

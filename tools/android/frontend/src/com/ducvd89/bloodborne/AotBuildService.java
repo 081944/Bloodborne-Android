@@ -36,7 +36,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *  app) leaves the finished shards in the work folder (files/bbport/aot-build/<image hash>/: app-private, kept after a finished build too, so that a
  *  catalog update rebuilds only the shards that changed): the next start resumes or updates. */
 public final class AotBuildService extends Service {
-    static final String ACTION_CANCEL = "com.ducvd89.bloodborne.AOT_CANCEL", EXTRA_GAME = "game_dir", EXTRA_JOBS = "jobs";
+    static final String ACTION_CANCEL = "com.ducvd89.bloodborne.cn.AOT_CANCEL", EXTRA_GAME = "game_dir", EXTRA_JOBS = "jobs";
     static final String CHANNEL = "aot_build";
     private static final int NOTIFICATION = 20;
 

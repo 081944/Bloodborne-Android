@@ -1100,14 +1100,33 @@ public final class MainActivity extends Activity {
         if (!imePolling) { imePolling=true; pollIme(); }
     }
     // ---- Game folder: the extracted game (any retail release with 1.09) in shared storage ----
+    private static final String DEFAULT_GAMES_ROOT="/storage/emulated/0/Games/Bloodborne";
+    private static final String DEFAULT_SAVES_ROOT="/storage/emulated/0/Games/Bloodborne/Save";
     /** The retail releases' folder names (scripts/game_check.py SUPPORTED_TITLES): one 1.09 executable. */
     private static final String[] SERIALS={"CUSA03173","CUSA00900","CUSA00207","CUSA00208","CUSA00299",
         "CUSA01363","CUSA03179","CUSA03014","CUSA03023"};
     private static boolean isGame(File dir) { return dir!=null && new File(dir,"eboot.bin").isFile(); }
+    private static File detectDefaultGameDir() {
+        File root=new File(DEFAULT_GAMES_ROOT);
+        if (isGame(root)) return root;
+        if (root.isDirectory()) {
+            for (String serial : SERIALS) { File sub=new File(root,serial); if (isGame(sub)) return sub; }
+            File[] children=root.listFiles();
+            if (children!=null) for (File c : children) if (c.isDirectory() && isGame(c)) return c;
+        }
+        return null;
+    }
     private boolean hasGame() {
         if (Build.VERSION.SDK_INT>=23 && checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)
                 !=android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
-        return gameDir!=null && isGame(new File(gameDir));
+        if (gameDir!=null && isGame(new File(gameDir))) return true;
+        File found=detectDefaultGameDir();
+        if (found!=null) {
+            gameDir=found.getPath();
+            getSharedPreferences("bloodborne",MODE_PRIVATE).edit().putString("game_dir",gameDir).apply();
+            return true;
+        }
+        return false;
     }
     /** Explains, asks for storage access when needed, then opens the folder picker. */
     private void askGameFolder(boolean change) {
@@ -1195,7 +1214,7 @@ public final class MainActivity extends Activity {
     /** The Lossless.dll run-bionic.sh uses: the app's own copy (bbport/, from Steam or the picker), else one
      *  in the Bloodborne folder of shared storage. Null when there is none. */
     private File losslessDll() {
-        for (File dll:new File[]{new File(BASE,"Lossless.dll"),new File("/storage/emulated/0/Bloodborne/Lossless.dll")})
+        for (File dll:new File[]{new File(BASE,"Lossless.dll"),new File(DEFAULT_GAMES_ROOT,"Lossless.dll"),new File("/storage/emulated/0/Bloodborne/Lossless.dll")})
             if (dll.isFile() && dll.length()>0) return dll;
         return null;
     }
@@ -1265,8 +1284,18 @@ public final class MainActivity extends Activity {
     }
     // ---- Save data backup and restore (SaveBackup) ----
     private File defaultSaves() { return SaveBackup.saves(new File(BASE)); }
-    /** The chosen save folder (pref saves_dir), or null for the app's own. */
-    private String customSaves() { String s=getSharedPreferences("bloodborne",MODE_PRIVATE).getString("saves_dir",null); return s==null || s.isEmpty() ? null : s; }
+    /** The chosen save folder (pref saves_dir), or /storage/emulated/0/Games/Bloodborne/Save by default when writable, or null for the app's own. */
+    private String customSaves() {
+        String s=getSharedPreferences("bloodborne",MODE_PRIVATE).getString("saves_dir",null);
+        if ("app".equals(s)) return null;
+        if (s!=null && !s.isEmpty()) return s;
+        if (Build.VERSION.SDK_INT<23 || checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                ==android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            File def=new File(DEFAULT_SAVES_ROOT);
+            if ((def.isDirectory() || def.mkdirs()) && def.canWrite()) return def.getPath();
+        }
+        return null;
+    }
     private File savesDir() { String c=customSaves(); return c==null ? defaultSaves() : new File(c); }
     private boolean saveFolderWarned;
     private void askSaveLocation() {
@@ -1319,7 +1348,7 @@ public final class MainActivity extends Activity {
             else if (!dest.isDirectory() && !dest.mkdirs()) throw new java.io.IOException("Cannot create "+dest);
             if (!dest.isDirectory() || !dest.canWrite()) throw new java.io.IOException(dest+" is not writable.");
             android.content.SharedPreferences.Editor e=getSharedPreferences("bloodborne",MODE_PRIVATE).edit();
-            if (toDefault) e.remove("saves_dir"); else e.putString("saves_dir",dest.getPath());
+            if (toDefault) e.putString("saves_dir","app"); else e.putString("saves_dir",dest.getPath());
             if (!e.commit()) throw new java.io.IOException("Cannot store the setting; nothing was changed.");
             saveFolderWarned=false;
             if (!useExisting && have) { // moved already: a leftover old copy is only a note
